@@ -58,8 +58,8 @@ type RollingUpdate = Omit<
   'showTitle'
 >
 
-/** How long pilot seeding waits for Sonarr's post-add refresh. Large libraries take minutes. */
-const PILOT_SEED_ADD_TIMEOUT_MS = 15 * 60_000
+/** How long pilot seeding waits for Sonarr's post-add refresh: past Sonarr's own 100s HTTP timeout, so one hung lookup still fits. */
+const PILOT_SEED_ADD_TIMEOUT_MS = 120_000
 
 function isSeasonPilot(episode: SonarrEpisode): boolean {
   return episode.seasonNumber > 0 && episode.episodeNumber === 1

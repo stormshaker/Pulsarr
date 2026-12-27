@@ -901,7 +901,7 @@ describe('Session monitoring Sonarr writes', () => {
 
       expect(sonarr.waitForAddComplete).toHaveBeenCalledWith(
         1566,
-        15 * 60_000,
+        120_000,
         5_000,
       )
       expect(writes).toEqual([])
