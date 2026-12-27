@@ -612,20 +612,22 @@ export class SonarrService extends ArrService<SonarrInstance, SonarrSeries> {
   }
 
   /** Sonarr re-applies the add's monitor preset until its post-add refresh clears addOptions, so this polls for that before episode changes. */
+  /** Resolves true once Sonarr has cleared addOptions, false on timeout. */
   async waitForAddComplete(
     seriesId: number,
     timeoutMs = 30_000,
     intervalMs = 1_000,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const start = Date.now()
     while (Date.now() - start < timeoutMs) {
       const series = await this.client.get<SonarrSeries>(`series/${seriesId}`)
-      if (!series.addOptions) return
+      if (!series.addOptions) return true
       await new Promise((resolve) => setTimeout(resolve, intervalMs))
     }
     this.log.warn(
       `Timed out waiting for Sonarr to finish post-add refresh for series ${seriesId}`,
     )
+    return false
   }
 
   async getEpisodes(seriesId: number): Promise<SonarrEpisode[]> {

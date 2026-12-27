@@ -1,0 +1,16 @@
+# sēta's patched Pulsarr: upstream's published image with only the changed server files replaced.
+# Starting from upstream keeps everything else identical, including the TMDB key baked in at their build.
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY packages ./packages
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY tsconfig.json tsconfig.base.json ./
+COPY src ./src
+RUN bun run build:server
+
+FROM lakker/pulsarr@sha256:b75dfc325395355cb87359a6101fb009ec64a141c86973798d7be7b90c22230b
+COPY --from=build /app/dist/services/sonarr.service.js /app/dist/services/sonarr.service.js
+COPY --from=build /app/dist/services/sonarr-manager.service.js /app/dist/services/sonarr-manager.service.js
+COPY --from=build /app/dist/services/plex-session-monitor.service.js /app/dist/services/plex-session-monitor.service.js
+LABEL org.opencontainers.image.source="https://github.com/stormshaker/Pulsarr"

@@ -446,6 +446,35 @@ describe('SonarrManagerService dormant reactivation', () => {
     expect(monitorAllSeasonPilots).toHaveBeenCalledWith(42, 1)
   })
 
+  it("adds allSeasonPilotRolling with 'pilot', never 'none', so Sonarr keeps the series monitored", async () => {
+    await manager.routeItemToSonarr(item, 'key', 2, 1, false, {
+      seasonMonitoring: 'allSeasonPilotRolling',
+    })
+
+    expect(reactivateInSonarr).toHaveBeenCalledWith(
+      DORMANT,
+      expect.objectContaining({ title: 'Show' }),
+      'dormant',
+      undefined,
+      undefined,
+      [],
+      true,
+      'pilot',
+      'standard',
+    )
+  })
+
+  it('does not hold the add while pilot seeding waits for Sonarr', async () => {
+    monitorAllSeasonPilots.mockReturnValue(new Promise(() => {}))
+
+    await expect(
+      manager.routeItemToSonarr(item, 'key', 2, 1, false, {
+        seasonMonitoring: 'allSeasonPilotRolling',
+      }),
+    ).resolves.toMatchObject({ seasonMonitoring: 'allSeasonPilotRolling' })
+    expect(monitorAllSeasonPilots).toHaveBeenCalledWith(42, 1)
+  })
+
   it('skips the pilot pass for other rolling types', async () => {
     getRollingMasterShowId.mockResolvedValue(10)
 

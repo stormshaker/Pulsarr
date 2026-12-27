@@ -116,7 +116,7 @@ describe('Session monitoring Sonarr writes', () => {
     const fakeSonarr = {
       getEpisodes: vi.fn().mockResolvedValue(episodes),
       getSeriesById: vi.fn().mockResolvedValue(series),
-      waitForAddComplete: vi.fn().mockResolvedValue(undefined),
+      waitForAddComplete: vi.fn().mockResolvedValue(true),
       updateSeriesMonitoring: vi.fn(record('updateSeriesMonitoring')),
       updateSeasonMonitoring: vi.fn(record('updateSeasonMonitoring')),
       updateEpisodesMonitoring: vi.fn(record('updateEpisodesMonitoring')),
@@ -131,6 +131,7 @@ describe('Session monitoring Sonarr writes', () => {
           typeof app.sonarrManager.getSonarrService
         >,
       )
+    return fakeSonarr
   }
 
   function usePlexSession(season: number, episode: number) {
@@ -890,6 +891,20 @@ describe('Session monitoring Sonarr writes', () => {
           ],
         ]
       `)
+    })
+
+    it('touches nothing until Sonarr has finished adding the series', async () => {
+      const sonarr = useSonarr(makeEpisodes())
+      sonarr.waitForAddComplete.mockResolvedValue(false)
+
+      await app.plexSessionMonitor.monitorAllSeasonPilots(1566, 1)
+
+      expect(sonarr.waitForAddComplete).toHaveBeenCalledWith(
+        1566,
+        15 * 60_000,
+        5_000,
+      )
+      expect(writes).toEqual([])
     })
 
     it('monitors and searches pilots of newly added seasons', async () => {

@@ -508,7 +508,7 @@ describe('Sonarr post-add step', () => {
   it.each([
     ['pilotRolling', 'pilot'],
     ['firstSeasonRolling', 'firstSeason'],
-    ['allSeasonPilotRolling', 'none'],
+    ['allSeasonPilotRolling', 'pilot'],
   ])('adds %s as %s and enrolls the show', async (rolling, monitor) => {
     const applied = await manager.routeItemToSonarr(item, 'key', 2, 1, false, {
       seasonMonitoring: rolling,

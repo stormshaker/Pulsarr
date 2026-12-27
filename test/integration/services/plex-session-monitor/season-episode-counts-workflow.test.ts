@@ -124,7 +124,7 @@ describe('Session Monitoring → Season Episode Counts Integration', () => {
           .fn()
           .mockResolvedValue(makeEpisodesWithFiles([1, 2], 1566)),
       }),
-      waitForAddComplete: vi.fn().mockResolvedValue(undefined),
+      waitForAddComplete: vi.fn().mockResolvedValue(true),
       updateSeriesMonitoring: vi.fn().mockResolvedValue(true),
       searchEpisodes: vi.fn().mockResolvedValue(true),
     }

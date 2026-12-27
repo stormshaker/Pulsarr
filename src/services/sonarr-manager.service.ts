@@ -36,11 +36,16 @@ type SonarrRoute = ArrRoute<
   SonarrRouteSettings
 >
 
-/** The Sonarr monitor option a rolling show is added with before enrollment widens it. */
+/**
+ * The Sonarr monitor option a rolling show is added with before enrollment widens it.
+ * allSeasonPilotRolling uses 'pilot', not 'none': Sonarr unmonitors the whole series
+ * on a 'none' add, and its post-add refresh saves that back over a later re-monitor.
+ * An unmonitored series is skipped by RSS sync, so episodes airing after the add never grab.
+ */
 const ROLLING_ADD_MONITOR: Record<SonarrRollingMonitorOption, string> = {
   pilotRolling: 'pilot',
   firstSeasonRolling: 'firstSeason',
-  allSeasonPilotRolling: 'none',
+  allSeasonPilotRolling: 'pilot',
 }
 
 export class SonarrManagerService extends ArrManager<
@@ -207,7 +212,10 @@ export class SonarrManagerService extends ArrManager<
         monitoring,
       )
       if (monitoring === 'allSeasonPilotRolling') {
-        await plexSessionMonitor.monitorAllSeasonPilots(seriesId, instanceId)
+        // Seeding waits for Sonarr's post-add refresh, which can take minutes; don't hold the add for it
+        void plexSessionMonitor
+          .monitorAllSeasonPilots(seriesId, instanceId)
+          .catch(() => {})
       }
       this.log.debug(
         { seriesId, instanceId, tvdbId: tvdbId || null, monitoring },

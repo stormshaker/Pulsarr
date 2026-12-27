@@ -58,6 +58,9 @@ type RollingUpdate = Omit<
   'showTitle'
 >
 
+/** How long pilot seeding waits for Sonarr's post-add refresh. Large libraries take minutes. */
+const PILOT_SEED_ADD_TIMEOUT_MS = 15 * 60_000
+
 function isSeasonPilot(episode: SonarrEpisode): boolean {
   return episode.seasonNumber > 0 && episode.episodeNumber === 1
 }
@@ -1001,8 +1004,19 @@ export class PlexSessionMonitorService {
     try {
       const sonarr = this.requireSonarr(instanceId)
 
-      // Sonarr's post-add refresh re-applies the addOptions monitor preset and clobbers earlier episode changes.
-      await sonarr.waitForAddComplete(seriesId)
+      // Sonarr's post-add refresh re-applies the addOptions monitor preset and clobbers earlier episode changes,
+      // so touch nothing until it has finished. The nightly pilot sync covers a refresh that never does.
+      const settled = await sonarr.waitForAddComplete(
+        seriesId,
+        PILOT_SEED_ADD_TIMEOUT_MS,
+        5_000,
+      )
+      if (!settled) {
+        this.log.warn(
+          `Sonarr has not finished adding series ${seriesId}; leaving its pilots to the nightly sync`,
+        )
+        return
+      }
 
       await sonarr.updateSeriesMonitoring(seriesId, {
         monitored: true,
