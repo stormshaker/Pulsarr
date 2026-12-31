@@ -1088,8 +1088,14 @@ export class PlexSessionMonitorService {
         if (wrote) unmonitoredSeasons++
       }
 
+      // Unmonitoring a season in Sonarr also unmonitors every episode in it,
+      // kept pilots included, so `kept` above is stale by now. Read the
+      // episodes again, or a pilot in a season just unmonitored stays off
+      // until syncNewSeasonPilots monitors it and searches for it again.
       const keptToMonitor = plan.monitorsKept
-        ? kept.filter((ep) => !ep.monitored)
+        ? (await sonarr.getEpisodes(show.sonarr_series_id)).filter(
+            (ep) => plan.keeps(ep) && !ep.monitored,
+          )
         : []
       if (keptToMonitor.length > 0) {
         await sonarr.updateEpisodesMonitoring(

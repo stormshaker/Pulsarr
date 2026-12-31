@@ -380,6 +380,52 @@ describe('Session monitoring Sonarr writes', () => {
         current_monitored_season: 0,
       })
     })
+
+    it('allSeasonPilotRolling leaves every kept pilot monitored when Sonarr unmonitors a season with its episodes', async () => {
+      await seedShow(
+        'allSeasonPilotRolling',
+        { last_watched_season: 2, current_monitored_season: 3 },
+        longAgo,
+      )
+      // Like the real Sonarr: unmonitoring a season unmonitors its episodes,
+      // and getEpisodes returns what is there now.
+      const live = makeEpisodes()
+      const sonarr = useSonarr(live)
+      sonarr.getEpisodes.mockImplementation(async () =>
+        live.map((ep) => ({ ...ep })),
+      )
+      sonarr.updateSeasonMonitoring.mockImplementation(
+        async (...args: unknown[]) => {
+          const [, season, monitored] = args as [number, number, boolean]
+          writes.push(['updateSeasonMonitoring', ...args])
+          for (const ep of live) {
+            if (ep.seasonNumber === season) ep.monitored = monitored
+          }
+        },
+      )
+      sonarr.updateEpisodesMonitoring.mockImplementation(
+        async (...args: unknown[]) => {
+          const updates = args[0] as { id: number; monitored: boolean }[]
+          writes.push(['updateEpisodesMonitoring', updates])
+          for (const u of updates) {
+            const ep = live.find((e) => e.id === u.id)
+            if (ep) ep.monitored = u.monitored
+          }
+        },
+      )
+
+      await app.plexSessionMonitor.resetInactiveRollingShows(7)
+
+      const pilots = live.filter(
+        (ep) => ep.seasonNumber > 0 && ep.episodeNumber === 1,
+      )
+      expect(pilots.length).toBeGreaterThan(0)
+      expect(pilots.map((ep) => [ep.seasonNumber, ep.monitored])).toEqual(
+        pilots.map((ep) => [ep.seasonNumber, true]),
+      )
+      expect(sonarr.searchEpisodes).not.toHaveBeenCalled()
+      expect(sonarr.searchSeason).not.toHaveBeenCalled()
+    })
   })
 
   describe('expansion', () => {
